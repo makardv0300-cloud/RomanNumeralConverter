@@ -3,6 +3,50 @@
 #include <windows.h>
 #include <sstream>
 #include <cctype>
+#include <re2/re2.h>
+
+std::string toUtf8(const std::string& text) {
+    if (text.empty()) {
+        return "";
+    }
+
+    int wideSize = MultiByteToWideChar(
+        1251, 0, text.data(),
+        static_cast<int>(text.size()), nullptr, 0
+    );
+
+    std::wstring wide(wideSize, L'\0');
+
+    MultiByteToWideChar(
+        1251, 0, text.data(),
+        static_cast<int>(text.size()),
+        wide.data(), wideSize
+    );
+
+    int utf8Size = WideCharToMultiByte(
+        CP_UTF8, 0, wide.data(), wideSize,
+        nullptr, 0, nullptr, nullptr
+    );
+
+    std::string result(utf8Size, '\0');
+
+    WideCharToMultiByte(
+        CP_UTF8, 0, wide.data(), wideSize,
+        result.data(), utf8Size, nullptr, nullptr
+    );
+
+    return result;
+}
+
+bool equalsIgnoreCase(const std::string& first,
+    const std::string& second) {
+    RE2::Options options;
+    options.set_case_sensitive(false);
+
+    RE2 pattern(RE2::QuoteMeta(toUtf8(second)), options);
+
+    return RE2::FullMatch(toUtf8(first), pattern);
+}
 
 std::string convertToRoman(int number) {
 	const int values[] = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
@@ -20,38 +64,50 @@ std::string convertToRoman(int number) {
 }
 
 int convertToArabic(const std::string& roman) {
-	const int values[] = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
-	const std::string symbols[] = { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" };
-	if (roman.empty()) {
-		return -1;
-	}
+    const int values[] = {
+        1000, 900, 500, 400, 100, 90, 50,
+        40, 10, 9, 5, 4, 1
+    };
 
-	std::string upperRoman = roman;
-	for (char& c : upperRoman) {
-		c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-	}
+    const std::string symbols[] = {
+        "M", "CM", "D", "CD", "C", "XC", "L",
+        "XL", "X", "IX", "V", "IV", "I"
+    };
+
+    if (roman.empty()) {
+        return -1;
+    }
 
     int result = 0;
-	size_t i = 0;
-	
-    while (i < upperRoman.length()) {
-		bool matched = false;
+    size_t i = 0;
 
-		for (int j = 0; j < 13; ++j) {
-			if (upperRoman.substr(i, symbols[j].length()) == symbols[j]) {
-				result += values[j];
-				i += symbols[j].length();
-				matched = true;
-				break;
-			}
-		}
-		if (!matched) {
-			return -1; 
-		}
-	}
+    while (i < roman.length()) {
+        bool matched = false;
+
+        for (int j = 0; j < 13; ++j) {
+            if (equalsIgnoreCase(
+                roman.substr(i, symbols[j].length()),
+                symbols[j])) {
+
+                result += values[j];
+
+                if (result > 3999) {
+                    return -1;
+                }
+
+                i += symbols[j].length();
+                matched = true;
+                break;
+            }
+        }
+
+        if (!matched) {
+            return -1;
+        }
+    }
 
     if (result < 1 || result > 3999 ||
-        convertToRoman(result) != upperRoman) {
+        !equalsIgnoreCase(convertToRoman(result), roman)) {
         return -1;
     }
 
@@ -65,12 +121,7 @@ bool isValidRoman(const std::string& roman) {
         return false;
     }
 
-	std::string upperRoman = roman;
-	for (char& c : upperRoman) {
-		c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-	}
-
-	return convertToRoman(number) == upperRoman;
+	return equalsIgnoreCase(convertToRoman(number), roman);
 }
 
 
