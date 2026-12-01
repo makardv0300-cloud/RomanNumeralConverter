@@ -4,6 +4,8 @@
 #include <sstream>
 #include <cctype>
 #include <re2/re2.h>
+#include <algorithm>
+#include <regex>
 
 std::string toUtf8(const std::string& text) {
     if (text.empty()) {
@@ -114,14 +116,35 @@ int convertToArabic(const std::string& roman) {
 	return result;
 }
 
-bool isValidRoman(const std::string& roman) {
-	int number = convertToArabic(roman);
-
-    if (number < 1 || number > 3999) {
+bool isValidRoman(const std::string& roman)
+{
+    if (roman.empty())
         return false;
+
+    std::string s = roman;
+
+    // Перетворення всіх символів на великі літери
+    std::transform(s.begin(), s.end(), s.begin(),
+        [](unsigned char c) {
+            return static_cast<char>(std::toupper(c));
+        });
+
+    // Перевірка допустимих символів
+    for (char c : s)
+    {
+        if (c != 'I' && c != 'V' && c != 'X' &&
+            c != 'L' && c != 'C' && c != 'D' && c != 'M')
+            return false;
     }
 
-	return equalsIgnoreCase(convertToRoman(number), roman);
+    // Канонічний шаблон римського запису від 1 до 3999
+    const std::string pattern =
+        "^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$";
+
+    // Перевірка відповідності шаблону
+    static const std::regex romanRegex(pattern);
+
+    return std::regex_match(s, romanRegex);
 }
 
 
