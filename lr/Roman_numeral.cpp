@@ -4,8 +4,6 @@
 #include <sstream>
 #include <cctype>
 #include <re2/re2.h>
-#include <algorithm>
-#include <regex>
 
 std::string toUtf8(const std::string& text) {
     if (text.empty()) {
@@ -116,6 +114,7 @@ int convertToArabic(const std::string& roman) {
 	return result;
 }
 
+
 bool isValidRoman(const std::string& roman)
 {
     if (roman.empty())
@@ -123,29 +122,111 @@ bool isValidRoman(const std::string& roman)
 
     std::string s = roman;
 
-    // Перетворення всіх символів на великі літери
-    std::transform(s.begin(), s.end(), s.begin(),
-        [](unsigned char c) {
-            return static_cast<char>(std::toupper(c));
-        });
-
-    // Перевірка допустимих символів
-    for (char c : s)
+    // Перетворення літер у верхній регістр
+    for (char& c : s)
     {
+        if (!std::isalpha(static_cast<unsigned char>(c)))
+            return false;
+
+        c = static_cast<char>(
+            std::toupper(static_cast<unsigned char>(c))
+            );
+
         if (c != 'I' && c != 'V' && c != 'X' &&
             c != 'L' && c != 'C' && c != 'D' && c != 'M')
             return false;
     }
 
-    // Канонічний шаблон римського запису від 1 до 3999
-    const std::string pattern =
-        "^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$";
+    int prev = 0;
+    int repeatCount = 0;
+    char lastChar = '\0';
 
-    // Перевірка відповідності шаблону
-    static const std::regex romanRegex(pattern);
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        int value = 0;
 
-    return std::regex_match(s, romanRegex);
+        switch (s[i])
+        {
+        case 'I': value = 1; break;
+        case 'V': value = 5; break;
+        case 'X': value = 10; break;
+        case 'L': value = 50; break;
+        case 'C': value = 100; break;
+        case 'D': value = 500; break;
+        case 'M': value = 1000; break;
+        }
+
+        if (s[i] == lastChar)
+            repeatCount++;
+        else
+            repeatCount = 1;
+
+        if (repeatCount > 3)
+            return false;
+
+        // V, L та D не можуть повторюватися
+        if ((s[i] == 'V' || s[i] == 'L' || s[i] == 'D')
+            && repeatCount > 1)
+            return false;
+
+        // Перевірка віднімальних комбінацій
+        if (i > 0 && value > prev)
+        {
+            if (!((prev == 1 && (value == 5 || value == 10)) ||
+                (prev == 10 && (value == 50 || value == 100)) ||
+                (prev == 100 && (value == 500 || value == 1000))))
+                return false;
+
+            // Перед віднімальною комбінацією
+            // не може бути ще одного такого самого символу
+            if (i >= 2 && s[i - 2] == s[i - 1])
+                return false;
+        }
+
+        prev = value;
+        lastChar = s[i];
+    }
+
+    // Перевірка порядку символів
+    for (size_t i = 1; i < s.size(); ++i)
+    {
+        int current = 0;
+        int previous = 0;
+
+        switch (s[i])
+        {
+        case 'I': current = 1; break;
+        case 'V': current = 5; break;
+        case 'X': current = 10; break;
+        case 'L': current = 50; break;
+        case 'C': current = 100; break;
+        case 'D': current = 500; break;
+        case 'M': current = 1000; break;
+        }
+
+        switch (s[i - 1])
+        {
+        case 'I': previous = 1; break;
+        case 'V': previous = 5; break;
+        case 'X': previous = 10; break;
+        case 'L': previous = 50; break;
+        case 'C': previous = 100; break;
+        case 'D': previous = 500; break;
+        case 'M': previous = 1000; break;
+        }
+
+        if (current > previous &&
+            !(previous == 1 || previous == 10 || previous == 100))
+            return false;
+    }
+
+    // Перевірка максимальної кількості символів
+    if (s.size() > 15)
+        return false;
+
+    return true;
 }
+
 
 
 

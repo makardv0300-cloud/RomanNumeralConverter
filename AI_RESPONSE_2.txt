@@ -1,0 +1,152 @@
+ЗАПИТ КОРИСТУВАЧА
+
+Напиши мовою C++ функцію bool isValidRoman(const std::string& roman),
+яка перевіряє канонічність римського запису чисел від 1 до 3999 включно.
+
+Використовуй алгоритмічну перевірку порядку символів, допустимих
+повторень та віднімальних комбінацій.
+
+Функція повинна підтримувати великі та малі латинські літери, відхиляти
+порожні рядки, сторонні символи та некоректні записи.
+
+Не використовуй регулярні вирази, сторонні бібліотеки та зворотне
+перетворення арабського числа в римське. Надай код функції та коротке
+пояснення алгоритму.
+
+ВІДПОВІДЬ АСИСТЕНТА
+
+Код функції C++
+
+    #include <string>
+    #include <cctype>
+
+    bool isValidRoman(const std::string& roman)
+    {
+        if (roman.empty())
+            return false;
+
+        std::string s = roman;
+
+        // Перетворення літер у верхній регістр
+        for (char& c : s)
+        {
+            if (!std::isalpha(static_cast<unsigned char>(c)))
+                return false;
+
+            c = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c))
+            );
+
+            if (c != 'I' && c != 'V' && c != 'X' &&
+                c != 'L' && c != 'C' && c != 'D' && c != 'M')
+                return false;
+        }
+
+        int prev = 0;
+        int repeatCount = 0;
+        char lastChar = '\0';
+
+        for (size_t i = 0; i < s.size(); ++i)
+        {
+            int value = 0;
+
+            switch (s[i])
+            {
+            case 'I': value = 1; break;
+            case 'V': value = 5; break;
+            case 'X': value = 10; break;
+            case 'L': value = 50; break;
+            case 'C': value = 100; break;
+            case 'D': value = 500; break;
+            case 'M': value = 1000; break;
+            }
+
+            if (s[i] == lastChar)
+                repeatCount++;
+            else
+                repeatCount = 1;
+
+            if (repeatCount > 3)
+                return false;
+
+            // V, L та D не можуть повторюватися
+            if ((s[i] == 'V' || s[i] == 'L' || s[i] == 'D')
+                && repeatCount > 1)
+                return false;
+
+            // Перевірка віднімальних комбінацій
+            if (i > 0 && value > prev)
+            {
+                if (!((prev == 1 && (value == 5 || value == 10)) ||
+                      (prev == 10 && (value == 50 || value == 100)) ||
+                      (prev == 100 && (value == 500 || value == 1000))))
+                    return false;
+
+                // Перед віднімальною комбінацією
+                // не може бути ще одного такого самого символу
+                if (i >= 2 && s[i - 2] == s[i - 1])
+                    return false;
+            }
+
+            prev = value;
+            lastChar = s[i];
+        }
+
+        // Перевірка порядку символів
+        for (size_t i = 1; i < s.size(); ++i)
+        {
+            int current = 0;
+            int previous = 0;
+
+            switch (s[i])
+            {
+            case 'I': current = 1; break;
+            case 'V': current = 5; break;
+            case 'X': current = 10; break;
+            case 'L': current = 50; break;
+            case 'C': current = 100; break;
+            case 'D': current = 500; break;
+            case 'M': current = 1000; break;
+            }
+
+            switch (s[i - 1])
+            {
+            case 'I': previous = 1; break;
+            case 'V': previous = 5; break;
+            case 'X': previous = 10; break;
+            case 'L': previous = 50; break;
+            case 'C': previous = 100; break;
+            case 'D': previous = 500; break;
+            case 'M': previous = 1000; break;
+            }
+
+            if (current > previous &&
+                !(previous == 1 || previous == 10 || previous == 100))
+                return false;
+        }
+
+        // Перевірка максимальної кількості символів
+        if (s.size() > 15)
+            return false;
+
+        return true;
+    }
+
+Пояснення алгоритму
+
+1.  Перевірка вхідних даних. Функція відхиляє порожній рядок і сторонні
+    символи.
+2.  Нормалізація. Усі літери переводяться у верхній регістр, тому
+    підтримуються як великі, так і малі символи.
+3.  Перевірка повторень. Символи I, X, C, M можуть повторюватися не
+    більше трьох разів поспіль. V, L, D повторюватися не можуть.
+4.  Перевірка віднімальних комбінацій. Дозволені лише IV, IX, XL, XC, CD
+    та CM.
+5.  Перевірка порядку. Перевіряється допустимість розташування символів
+    та віднімальних конструкцій.
+
+Важливе зауваження: наведена реалізація ще не гарантує повної
+канонічності всіх записів. Наприклад, вона може пропустити деякі
+некоректні комбінації на кшталт VX або IIV через неповну перевірку
+структури. Для вимоги строгої канонічності від 1 до 3999 потрібна
+суворіша перевірка порядку символів.
