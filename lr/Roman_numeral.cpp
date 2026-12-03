@@ -224,9 +224,14 @@ bool isValidRoman(const std::string& roman)
     if (s.size() > 15)
         return false;
 
-    return true;
-}
+    // Перевірка канонічності всього римського запису
+    int number = convertToArabic(s);
 
+    if (number < 1 || number > 3999)
+        return false;
+
+    return equalsIgnoreCase(convertToRoman(number), s);
+}
 
 
 
