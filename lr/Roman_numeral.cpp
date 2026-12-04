@@ -4,6 +4,7 @@
 #include <sstream>
 #include <cctype>
 #include <re2/re2.h>
+#include <vector>
 
 std::string toUtf8(const std::string& text) {
     if (text.empty()) {
@@ -234,6 +235,36 @@ bool isValidRoman(const std::string& roman)
 }
 
 
+std::string process(int choice, const std::string& input) {
+    if (choice == 1) {
+        int number;
+        char extra;
+
+        std::istringstream numberStream(input);
+
+        if (!(numberStream >> number) || (numberStream >> extra)) {
+            return "Помилка: введіть ціле число.";
+        }
+
+        if (number < 1 || number > 3999) {
+            return "Помилка: число має бути від 1 до 3999.";
+        }
+
+        return "Римське число: " + convertToRoman(number);
+    }
+
+    if (choice == 2) {
+        if (!isValidRoman(input)) {
+            return "Помилка: некоректний римський запис.";
+        }
+
+        return "Арабське число: " +
+            std::to_string(convertToArabic(input));
+    }
+
+    return "Помилка: оберіть пункт 1 або 2.";
+}
+
 
 int main() {
     SetConsoleCP(1251);
@@ -258,40 +289,16 @@ int main() {
     }
 
     if (choice == 1) {
-        int number;
-
         std::cout << "Введіть арабське число: ";
-        std::getline(std::cin, input);
-
-        std::istringstream numberStream(input);
-
-        if (!(numberStream >> number) || (numberStream >> extra)) {
-            std::cout << "Помилка: введіть ціле число.\n";
-            return 1;
-        }
-
-        if (number < 1 || number > 3999) {
-            std::cout << "Помилка: число має бути від 1 до 3999.\n";
-            return 1;
-        }
-
-        std::cout << "Римське число: "
-            << convertToRoman(number) << '\n';
     }
     else {
-        std::string roman;
-
         std::cout << "Введіть римське число: ";
-        std::getline(std::cin, roman);
-
-        if (!isValidRoman(roman)) {
-            std::cout << "Помилка: некоректний римський запис.\n";
-            return 1;
-        }
-
-        std::cout << "Арабське число: "
-            << convertToArabic(roman) << '\n';
     }
 
-    return 0;
+    std::getline(std::cin, input);
+
+    std::string result = process(choice, input);
+    std::cout << result << '\n';
+
+    return result.find("Помилка:") == 0 ? 1 : 0;
 }
