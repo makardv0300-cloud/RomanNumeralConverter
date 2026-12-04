@@ -265,10 +265,62 @@ std::string process(int choice, const std::string& input) {
     return "Помилка: оберіть пункт 1 або 2.";
 }
 
+struct TestCase {
+    int choice;
+    std::string input;
+    std::string expected;
+};
 
-int main() {
+int runTests() {
+    std::vector<TestCase> cases = {
+        {1, "1", "Римське число: I"},
+        {1, "3999", "Римське число: MMMCMXCIX"},
+        {2, "", "Помилка: некоректний римський запис."},
+        {1, "1994", "Римське число: MCMXCIV"},
+        {1, "0", "Помилка: число має бути від 1 до 3999."},
+        {1, "4000", "Помилка: число має бути від 1 до 3999."},
+        {1, "-1", "Помилка: число має бути від 1 до 3999."},
+        {2, "XIV", "Арабське число: 14"},
+        {2, "xiv", "Арабське число: 14"},
+        {2, "XiV", "Арабське число: 14"},
+        {2, "IIII", "Помилка: некоректний римський запис."},
+        {2, "IXIX", "Помилка: некоректний римський запис."}
+    };
+
+    int passed = 0;
+
+    for (const TestCase& c : cases) {
+        std::string actual = process(c.choice, c.input);
+        bool ok = (actual == c.expected);
+
+        if (ok) {
+            passed++;
+        }
+
+        std::cout << (ok ? "ЗБІГ" : "ПОМИЛКА") << '\n'
+            << "Режим: " << c.choice << '\n'
+            << "Вхід: \"" << c.input << "\"\n"
+            << "Очікується: " << c.expected << '\n'
+            << "Фактично: " << actual << "\n\n";
+    }
+
+    int failed = static_cast<int>(cases.size()) - passed;
+
+    std::cout << "Пройшло " << passed
+        << " з " << cases.size() << '\n';
+
+    std::cout << "Не пройшло: " << failed << '\n';
+
+    return failed;
+}
+
+int main(int argc, char* argv[]) {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
+
+    if (argc > 1 && std::string(argv[1]) == "--test") {
+        return runTests();
+    }
 
     std::string input;
     int choice;
